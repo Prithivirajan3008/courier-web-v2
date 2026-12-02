@@ -1,5 +1,8 @@
 apply plugin: 'com.android.application'
 
+def appVersionCode = (findProperty("appVersionCode") ?: "1").toString().toInteger()
+def appVersionName = (findProperty("appVersionName") ?: "1.0").toString()
+
 android {
     namespace = "in.priyaagency.courierdesk"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +10,8 @@ android {
         applicationId "in.priyaagency.courierdesk"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode (project.findProperty("versionCode") ?: "1").toInteger()
-        versionName (project.findProperty("versionName") ?: "1.0")
+        versionCode = appVersionCode
+        versionName = appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'

@@ -1,0 +1,92 @@
+# See https://docs.github.com/get-started/getting-started-with-git/ignoring-files
+
+# ---------- Angular / web build output ----------
+/dist
+/tmp
+/out-tsc
+/bazel-out
+/.angular/
+.sass-cache/
+/coverage
+/typings
+__screenshots__/
+testem.log
+/libpeerconnection.log
+/connect.lock
+
+# ---------- Node ----------
+node_modules/
+npm-debug.log*
+yarn-error.log*
+yarn-debug.log*
+pnpm-debug.log*
+*.log
+*.tsbuildinfo
+
+# ---------- Env and secrets ----------
+.env
+.env.*
+!.env.example
+
+# ---------- Editors / IDEs ----------
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+*.iml
+.history/
+
+# Visual Studio Code (keep shared config, ignore the rest)
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/mcp.json
+
+# ---------- OS files ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- Android (Capacitor) ----------
+android/.gradle/
+android/build/
+android/app/build/
+android/app/release/
+android/captures/
+android/.idea/
+android/local.properties
+android/.cxx/
+android/app/.cxx/
+android/.externalNativeBuild/
+android/app/.externalNativeBuild/
+*.hprof
+
+# Files Capacitor regenerates on every `npx cap sync`
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/capacitor-cordova-android-plugins/
+
+# Signing keys and build artifacts
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# ---------- Electron ----------
+electron/node_modules/
+electron/app/
+electron/dist/
+electron/out/
+electron/release/
+release/
+*.exe
+*.msi
+*.dmg
+*.AppImage
+*.blockmap

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Priya Agency</string>
+    <string name="title_activity_main">Priya Agency</string>
+    <string name="package_name">in.priyaagency.courierdesk</string>
+    <string name="custom_url_scheme">in.priyaagency.courierdesk</string>
+</resources>

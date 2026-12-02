@@ -1,0 +1,37 @@
+{
+  "name": "priya-agency-desktop",
+  "version": "1.0.0",
+  "description": "Priya Agency",
+  "author": "Priya Agency",
+  "main": "main.js",
+  "scripts": {
+    "web:build": "npm --prefix .. run build",
+    "electron:dev": "concurrently -k \"npm --prefix .. run start -- --host 127.0.0.1 --port 4400\" \"wait-on http://127.0.0.1:4400 && cross-env ELECTRON_DEV=1 electron .\"",
+    "electron:run": "npm run web:build && electron .",
+    "electron:build": "npm run web:build && electron-builder --win --x64"
+  },
+  "devDependencies": {
+  "electron": "45.3.1",
+  "electron-builder": "26.18.0",
+  "concurrently": "^9.0.0",
+  "wait-on": "^8.0.0",
+  "cross-env": "^7.0.3"
+},
+  "build": {
+    "appId": "com.priyaagency.courierdesk",
+    "productName": "Priya Agency",
+    "directories": { "output": "release", "buildResources": "build" },
+    "files": ["main.js", "preload.js"],
+      "extraResources": [{ "from": "../dist/frontend/browser", "to": "browser" }],
+    "asar": true,
+"win": { "target": ["nsis"], "icon": "build/icon.ico" },
+"nsis": {
+  "oneClick": false,
+  "allowToChangeInstallationDirectory": true,
+  "createDesktopShortcut": true,
+  "shortcutName": "Priya Agency",
+  "installerIcon": "build/icon.ico",
+  "uninstallerIcon": "build/icon.ico"
+}
+  }
+}

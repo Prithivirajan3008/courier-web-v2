@@ -1,0 +1,284 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- Font: Titillium Web (files in public/fonts/titillium-web/) ---------- */
+@font-face {
+  font-family: 'Titillium Web';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/titillium-web/TitilliumWeb-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Titillium Web';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/titillium-web/TitilliumWeb-SemiBold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Titillium Web';
+  font-style: normal;
+  font-weight: 700 800; /* Titillium has no 800, so font-extrabold uses Bold */
+  font-display: swap;
+  src: url('/fonts/titillium-web/TitilliumWeb-Bold.ttf') format('truetype');
+}
+
+/* ---------- Theme tokens (light default, .dark overrides) ---------- */
+:root {
+  color-scheme: light;
+  --bg: #eef2f1;
+  --surface: #ffffff;
+  --surface-2: #f5f8f7;
+  --ink: #12201e;
+  --muted: #566a66;
+  --line: #d9e2df;
+  --brand: #0a6a5c;
+  --brand-hover: #08574b;
+  --brand-soft: #daf0ec;
+  --on-brand: #ffffff;
+  --tape: #e8590c;
+  --nav: #0b2928;
+  --nav-ink: #cfe3df;
+  --ok: #14794a;
+  --ok-soft: #dcf3e6;
+  --warn: #8f5400;
+  --warn-soft: #fdeccb;
+  --bad: #b42318;
+  --bad-soft: #fde4e1;
+  --info: #1f5fa8;
+  --info-soft: #dfeafa;
+}
+.dark {
+  color-scheme: dark;
+  --bg: #0b1413;
+  --surface: #121e1d;
+  --surface-2: #172625;
+  --ink: #e5efed;
+  --muted: #94aaa6;
+  --line: #243635;
+  --brand: #2bb5a0;
+  --brand-hover: #46c9b4;
+  --brand-soft: #123532;
+  --on-brand: #04201c;
+  --tape: #ff7a33;
+  --nav: #07100f;
+  --nav-ink: #b5ccc8;
+  --ok: #5fd39a;
+  --ok-soft: #11301f;
+  --warn: #f2b34c;
+  --warn-soft: #35260a;
+  --bad: #ff8f84;
+  --bad-soft: #3a1512;
+  --info: #7db4f0;
+  --info-soft: #12283f;
+}
+
+/* ONE theme block only. The old second block set --font-sans to Manrope and overrode Titillium Web. */
+@theme inline {
+  --font-sans: 'Titillium Web', ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-tape: var(--tape);
+  --color-nav: var(--nav);
+  --color-nav-ink: var(--nav-ink);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
+  body { @apply bg-bg font-sans text-ink antialiased transition-colors duration-300; }
+  /* make sure form controls use the app font too */
+  button, input, select, textarea { font-family: inherit; }
+  a { transition: color .15s ease, background-color .15s ease; }
+  input[type='checkbox'] { cursor: pointer; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand; }
+  input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
+}
+
+@layer components {
+  .btn { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold whitespace-nowrap transition duration-150 ease-out select-none active:scale-[.97] disabled:pointer-events-none disabled:opacity-50; }
+  .btn-primary { @apply bg-brand text-on-brand shadow-sm hover:-translate-y-px hover:bg-brand-hover hover:shadow-md hover:shadow-brand/30; }
+  .btn-tape { @apply bg-tape text-white shadow-sm hover:-translate-y-px hover:brightness-110 hover:shadow-md hover:shadow-tape/30; }
+  .btn-outline { @apply border border-line bg-surface text-ink hover:border-brand/50 hover:bg-surface-2; }
+  .btn-ghost { @apply text-muted hover:bg-surface-2 hover:text-ink; }
+  .btn-danger { @apply bg-bad-soft text-bad hover:brightness-95; }
+
+  /* Tables: full grid (horizontal + vertical lines) */
+  table { @apply border-collapse; }
+  table th, table td { @apply border border-line; }
+
+  /* The card already draws the outer border, so remove the table's outer edges to avoid a double line */
+  table tr > :first-child { border-left-width: 0; }
+  table tr > :last-child { border-right-width: 0; }
+  table > thead > tr:first-child > * { border-top-width: 0; }
+  table > :last-child > tr:last-child > * { border-bottom-width: 0; }
+  table thead th { @apply border-b-2; }
+  .sticky-head thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--surface-2);
+    box-shadow: inset 0 -1px 0 var(--line);
+  }
+  .btn-sm { @apply px-3 py-1.5 text-xs; }
+
+  .input { @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70 transition duration-150 outline-none focus:border-brand focus:outline-none; }
+  .input.ng-invalid.ng-touched { @apply border-bad; }
+  .input.ng-invalid.ng-dirty { @apply border-bad; }
+  app-select.ng-invalid.ng-dirty > .input, app-date-picker.ng-invalid.ng-dirty > .input { @apply border-bad; }
+  app-select.ng-invalid.ng-touched > .input, app-date-picker.ng-invalid.ng-touched > .input { @apply border-bad; }
+  .label { @apply mb-1 block text-xs font-semibold text-muted; }
+  .field-error { @apply mt-1 text-xs font-medium text-bad; }
+
+  .card { @apply rounded-xl border border-line bg-surface transition-colors duration-300; }
+  .card-hover { @apply transition duration-200 ease-out hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg hover:shadow-black/5; }
+  .card-pad { @apply p-4 sm:p-5; }
+  .page-title { @apply text-2xl font-extrabold tracking-tight; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap; }
+  .badge-ok { @apply bg-ok-soft text-ok; }
+  .badge-warn { @apply bg-warn-soft text-warn; }
+  .badge-bad { @apply bg-bad-soft text-bad; }
+  .badge-info { @apply bg-info-soft text-info; }
+  .badge-neutral { @apply bg-surface-2 text-muted ring-1 ring-line; }
+
+  .th { @apply px-3 py-2 text-left text-xs font-semibold text-muted; }
+  .td { @apply px-3 py-2.5 text-sm; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff !important; }
+  .card { border-color: #ccc; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* ---------- Motion ---------- */
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: scale(.96) translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes slide-left { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes progress { 0% { transform: translateX(-100%); } 100% { transform: translateX(350%); } }
+
+/* NOTE: fill-mode is "backwards" (not "both") on purpose. A finished animation that keeps a transform
+   applied would become the containing block for position:fixed children, which broke dropdown and
+   calendar placement. */
+main > :not(router-outlet) { animation: page-in .34s cubic-bezier(.2, .7, .2, 1) backwards; }
+
+.stagger > * { animation: page-in .45s cubic-bezier(.2, .7, .2, 1) backwards; }
+.stagger > :nth-child(2) { animation-delay: .06s; }
+.stagger > :nth-child(3) { animation-delay: .12s; }
+.stagger > :nth-child(4) { animation-delay: .18s; }
+.stagger > :nth-child(5) { animation-delay: .24s; }
+.stagger > :nth-child(n+6) { animation-delay: .3s; }
+
+.row-in { animation: fade-in .3s ease-out backwards; animation-delay: calc(min(var(--i, 0), 12) * 24ms); }
+.pop { animation: pop .22s cubic-bezier(.2, .8, .2, 1) backwards; }
+.fade-in { animation: fade-in .2s ease-out backwards; }
+.drawer-in { animation: slide-left .26s cubic-bezier(.2, .8, .2, 1) backwards; }
+.toast-in { animation: toast-in .26s cubic-bezier(.2, .8, .2, 1) backwards; }
+
+.bar { transform-origin: bottom; animation: grow .7s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 70ms + 200ms); transition: filter .15s; }
+.bar:hover { filter: brightness(1.15); }
+
+/* Loaders */
+.spin { display: inline-block; width: 1em; height: 1em; border-radius: 9999px; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+.skeleton { border-radius: .5rem; background: linear-gradient(90deg, var(--surface-2) 25%, var(--line) 37%, var(--surface-2) 63%); background-size: 200% 100%; animation: shimmer 1.3s ease-in-out infinite; }
+.progress-bar { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 60; overflow: hidden; pointer-events: none; }
+.progress-bar::after { content: ''; position: absolute; inset: 0; width: 30%; background: var(--tape); border-radius: 9999px; animation: progress 1s ease-in-out infinite; }
+
+/* Sidebar links */
+.nav-link { position: relative; transition: background-color .18s ease, color .18s ease, padding-left .18s ease; }
+.nav-link::before { content: ''; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 3px; background: var(--tape); transform: scaleY(0); transition: transform .2s ease; }
+.nav-link.nav-active::before { transform: scaleY(1); }
+.nav-link:hover { padding-left: 1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  main > :not(router-outlet), .stagger > *, .row-in, .pop, .fade-in, .drawer-in, .toast-in, .bar { animation: none !important; }
+  .spin { animation-duration: 1.6s !important; }
+  .btn:active, .btn:hover, .card-hover:hover { transform: none !important; }
+}
+
+/* ---------- Themed scrollbars (Electron / Chromium) ---------- */
+
+/* Sidebar nav: dark, slim, only visible on hover */
+.nav-scroll {
+  scrollbar-width: thin;                                   /* Firefox / newer Chromium */
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+.nav-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.nav-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.nav-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+.nav-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+.nav-scroll::-webkit-scrollbar-button {
+  display: none;                                           /* removes the up/down arrows */
+  height: 0;
+}
+
+/* Main app (page + tables + dropdowns): brand-colored, uses your CSS variables */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-button {
+  display: none;
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.dark *::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); background-clip: content-box; }
+.nav-scroll::-webkit-scrollbar-thumb { background: transparent; }
+.nav-scroll:hover::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); }

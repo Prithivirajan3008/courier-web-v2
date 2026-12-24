@@ -106,7 +106,7 @@
 
 @layer base {
   html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
-  body { @apply bg-bg font-sans text-ink antialiased transition-colors duration-300; }
+  body { @apply bg-bg font-sans text-ink antialiased transition-colors duration-300; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
   /* make sure form controls use the app font too */
   button, input, select, textarea { font-family: inherit; }
   a { transition: color .15s ease, background-color .15s ease; }
@@ -211,7 +211,7 @@ main > :not(router-outlet) { animation: page-in .34s cubic-bezier(.2, .7, .2, 1)
 /* Loaders */
 .spin { display: inline-block; width: 1em; height: 1em; border-radius: 9999px; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
 .skeleton { border-radius: .5rem; background: linear-gradient(90deg, var(--surface-2) 25%, var(--line) 37%, var(--surface-2) 63%); background-size: 200% 100%; animation: shimmer 1.3s ease-in-out infinite; }
-.progress-bar { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 60; overflow: hidden; pointer-events: none; }
+.progress-bar { position: fixed; top: env(safe-area-inset-top); left: 0; right: 0; height: 3px; z-index: 60; overflow: hidden; pointer-events: none; }
 .progress-bar::after { content: ''; position: absolute; inset: 0; width: 30%; background: var(--tape); border-radius: 9999px; animation: progress 1s ease-in-out infinite; }
 
 /* Sidebar links */

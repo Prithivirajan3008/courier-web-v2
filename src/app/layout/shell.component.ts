@@ -66,7 +66,7 @@ interface NavItem {
       }
 
      <div class="flex min-w-0 flex-1 flex-col">
-     <header class="no-print sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-surface/90 px-4 py-2.5 backdrop-blur sm:px-6">
+     <header class="no-print sticky top-[env(safe-area-inset-top)] z-30 flex items-center gap-2 border-b border-line bg-surface/90 px-4 py-2.5 backdrop-blur sm:px-6">
   <button type="button" class="btn btn-ghost -ml-2 px-2 lg:hidden" aria-label="Open menu" (click)="drawer.set(true)"><app-icon name="menu" /></button>
   <button type="button" class="btn btn-ghost -ml-2 hidden px-2 lg:inline-flex"
     [attr.aria-label]="collapsed() ? 'Show sidebar' : 'Hide sidebar'" [title]="collapsed() ? 'Show sidebar' : 'Hide sidebar'"

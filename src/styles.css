@@ -74,6 +74,14 @@
   --info-soft: #12283f;
 }
 
+/* Safe area insets: Capacitor SystemBars injects --safe-area-inset-* on Android, browsers use env(). */
+:root {
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --safe-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --safe-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+}
+
 /* ONE theme block only. The old second block set --font-sans to Manrope and overrode Titillium Web. */
 @theme inline {
   --font-sans: 'Titillium Web', ui-sans-serif, system-ui, sans-serif;
@@ -105,8 +113,9 @@
 }
 
 @layer base {
-  html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
-  body { @apply bg-bg font-sans text-ink antialiased transition-colors duration-300; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+  html { height: 100dvh; background: var(--bg); -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
+  body { @apply bg-bg font-sans text-ink antialiased transition-colors duration-300; height: 100%; box-sizing: border-box; overflow: hidden; padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); }
+  app-root { display: block; height: 100%; }
   /* make sure form controls use the app font too */
   button, input, select, textarea { font-family: inherit; }
   a { transition: color .15s ease, background-color .15s ease; }
@@ -211,7 +220,7 @@ main > :not(router-outlet) { animation: page-in .34s cubic-bezier(.2, .7, .2, 1)
 /* Loaders */
 .spin { display: inline-block; width: 1em; height: 1em; border-radius: 9999px; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
 .skeleton { border-radius: .5rem; background: linear-gradient(90deg, var(--surface-2) 25%, var(--line) 37%, var(--surface-2) 63%); background-size: 200% 100%; animation: shimmer 1.3s ease-in-out infinite; }
-.progress-bar { position: fixed; top: env(safe-area-inset-top); left: 0; right: 0; height: 3px; z-index: 60; overflow: hidden; pointer-events: none; }
+.progress-bar { position: fixed; top: var(--safe-top); left: 0; right: 0; height: 3px; z-index: 60; overflow: hidden; pointer-events: none; }
 .progress-bar::after { content: ''; position: absolute; inset: 0; width: 30%; background: var(--tape); border-radius: 9999px; animation: progress 1s ease-in-out infinite; }
 
 /* Sidebar links */

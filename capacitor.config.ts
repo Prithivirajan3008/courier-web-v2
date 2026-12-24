@@ -5,6 +5,12 @@ const config: CapacitorConfig = {
   appName: 'Priya Agency',
   webDir: 'dist/frontend/browser',
   android: { allowMixedContent: true },
+  plugins: {
+    SystemBars: {
+      insetsHandling: 'css',
+      initialViewportFitValueHint: 'cover',
+    },
+  },
 };
 
 export default config;

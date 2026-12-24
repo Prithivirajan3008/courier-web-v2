@@ -97,7 +97,7 @@ import { PHONE_PATTERN } from '../../core/utils/format.util';
         <form
           [formGroup]="form"
           (ngSubmit)="save()"
-          class="pop card fixed inset-x-0 bottom-0 z-40 flex max-h-[92dvh] flex-col overflow-hidden rounded-b-none rounded-t-3xl lg:sticky lg:inset-auto lg:top-4 lg:z-auto lg:max-h-none lg:rounded-2xl"
+          class="pop card fixed bottom-[var(--safe-bottom)] left-[var(--safe-left)] right-[var(--safe-right)] z-40 flex max-h-[calc(92dvh-var(--safe-top)-var(--safe-bottom))] flex-col overflow-hidden rounded-b-none rounded-t-3xl lg:sticky lg:inset-auto lg:top-4 lg:z-auto lg:max-h-none lg:rounded-2xl"
         >
           <div class="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-line lg:hidden"></div>
 
@@ -164,7 +164,7 @@ import { PHONE_PATTERN } from '../../core/utils/format.util';
             </label>
           </div>
 
-          <div class="flex gap-2 border-t border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
+          <div class="flex gap-2 border-t border-line bg-surface px-4 py-3 sm:px-5">
             <button class="btn btn-primary flex-1 justify-center" type="submit"><app-icon name="check" [size]="18" />Save</button>
             <button class="btn btn-ghost flex-1 justify-center sm:flex-none" type="button" (click)="open.set(false)">Cancel</button>
           </div>
@@ -174,7 +174,7 @@ import { PHONE_PATTERN } from '../../core/utils/format.util';
 
     @if (!open()) {
       <button
-        class="btn btn-primary fixed bottom-5 right-4 z-20 size-14 justify-center !rounded-full p-0 shadow-lg sm:hidden"
+        class="btn btn-primary fixed bottom-[calc(1.25rem+var(--safe-bottom))] right-[calc(1rem+var(--safe-right))] z-20 size-14 justify-center !rounded-full p-0 shadow-lg sm:hidden"
         aria-label="Add person"
         (click)="startNew()"
       >

@@ -9,13 +9,13 @@ const KEY = 'cd.settings';
 const DEPLOYED_API = 'https://courier-api-vbnh.onrender.com';
 
 function defaultApiUrl(): string {
-  if (Capacitor.isNativePlatform()) return DEPLOYED_API;
-  const { protocol, hostname, port, origin } = window.location;
-  if (protocol === 'app:') return DEPLOYED_API;                 // Electron exe (app://local)
-  if (hostname.endsWith('.netlify.app')) return DEPLOYED_API;   // production web
-  const isDevServer = /^(4[23]\d\d|4600)$/.test(port);              // ng serve on 4200-4399
-  if (isDevServer) return `http://${hostname}:4500`;            // local backend
-  if (protocol.startsWith('http')) return origin;
+  // if (Capacitor.isNativePlatform()) return DEPLOYED_API;
+  // const { protocol, hostname, port, origin } = window.location;
+  // if (protocol === 'app:') return DEPLOYED_API;                 // Electron exe (app://local)
+  // if (hostname.endsWith('.netlify.app')) return DEPLOYED_API;   // production web
+  // const isDevServer = /^(4[23]\d\d|4600)$/.test(port);              // ng serve on 4200-4399
+  // if (isDevServer) return `http://${hostname}:4500`;            // local backend
+  // if (protocol.startsWith('http')) return origin;
   return DEPLOYED_API;                                          // file:// or anything else
 }
 // function defaultApiUrl(): string {

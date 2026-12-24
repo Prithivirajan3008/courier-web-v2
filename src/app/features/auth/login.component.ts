@@ -10,7 +10,7 @@ import { SettingsService } from '../../core/services/settings.service';
   imports: [ReactiveFormsModule, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
+    <div class="grid h-full overflow-y-auto lg:grid-cols-[1.1fr_1fr]">
       <section class="relative hidden flex-col justify-between overflow-hidden bg-nav p-12 text-nav-ink lg:flex">
 <!-- Left panel -->
 <!-- Left panel -->

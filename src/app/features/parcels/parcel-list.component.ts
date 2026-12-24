@@ -27,7 +27,7 @@ import { PhotoService } from '../../core/services/photo.service';
   selector: 'app-parcel-list',
   imports: [PaginationComponent, SelectComponent,PhotoDialogComponent, DatePickerComponent, RouterLink, InrPipe, IconComponent, StatusBadgeComponent, PartnerBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col md:h-[calc(100dvh-6.75rem)] md:min-h-[34rem] lg:h-[calc(100dvh-7.75rem)]' },
+  host: { class: 'flex flex-col md:h-[calc(100dvh-6.75rem-var(--safe-top)-var(--safe-bottom))] md:min-h-[34rem] lg:h-[calc(100dvh-7.75rem-var(--safe-top)-var(--safe-bottom))]' },
   template: `<div class="flex shrink-0 flex-wrap items-end justify-between gap-3">
   <div>
     <h1 class="page-title">{{ direction() === 'INBOUND' ? 'Inbound Parcels' : 'Booking Parcels' }}</h1>

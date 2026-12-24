@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TimeAgoPipe } from '../core/pipes/time-ago.pipe';
@@ -52,21 +52,22 @@ interface NavItem {
     </ng-template>
 
     @if (navigating()) { <div class="progress-bar no-print" role="progressbar" aria-label="Loading page"></div> }
-<div class="min-h-dvh lg:flex">
-  <aside class="no-print sticky top-0 hidden h-dvh shrink-0 self-start overflow-hidden bg-nav transition-[width] duration-300 ease-in-out lg:block"
+<div class="flex h-full overflow-hidden">
+  <aside class="no-print hidden h-full shrink-0 self-start overflow-hidden bg-nav transition-[width] duration-300 ease-in-out lg:block"
     [class]="collapsed() ? 'lg:w-0' : 'lg:w-64'" [attr.inert]="collapsed() ? '' : null">
     <div class="flex h-full w-64 flex-col"><ng-container *ngTemplateOutlet="nav" /></div>
   </aside>
 
       @if (drawer()) {
-        <div class="no-print fixed inset-0 z-40 lg:hidden">
+        <div class="no-print fixed top-[var(--safe-top)] right-[var(--safe-right)] bottom-[var(--safe-bottom)] left-[var(--safe-left)] z-40 lg:hidden">
           <button type="button" class="fade-in absolute inset-0 bg-black/50" aria-label="Close menu" (click)="drawer.set(false)"></button>
           <aside class="drawer-in relative flex h-full w-72 max-w-[85%] flex-col bg-nav shadow-2xl"><ng-container *ngTemplateOutlet="nav" /></aside>
         </div>
       }
 
-     <div class="flex min-w-0 flex-1 flex-col">
-     <header class="no-print sticky top-[env(safe-area-inset-top)] z-30 flex items-center gap-2 border-b border-line bg-surface/90 px-4 py-2.5 backdrop-blur sm:px-6">
+     <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+     <div #scrollArea class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+     <header class="no-print sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-surface/90 px-4 py-2.5 backdrop-blur sm:px-6">
   <button type="button" class="btn btn-ghost -ml-2 px-2 lg:hidden" aria-label="Open menu" (click)="drawer.set(true)"><app-icon name="menu" /></button>
   <button type="button" class="btn btn-ghost -ml-2 hidden px-2 lg:inline-flex"
     [attr.aria-label]="collapsed() ? 'Show sidebar' : 'Hide sidebar'" [title]="collapsed() ? 'Show sidebar' : 'Hide sidebar'"
@@ -90,7 +91,8 @@ interface NavItem {
           <button type="button" class="btn btn-ghost px-2" aria-label="Sign out" title="Sign out" (click)="logout()"><app-icon name="logout" /></button>
         </header>
 
-        <main class="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8"><router-outlet /></main>
+        <main class="mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8"><router-outlet /></main>
+      </div>
       </div>
     </div>
     
@@ -107,6 +109,7 @@ export class ShellComponent {
 
   protected readonly drawer = signal(false);
   protected readonly navigating = signal(false);
+  private readonly scrollArea = viewChild<ElementRef<HTMLElement>>('scrollArea');
   protected readonly items: NavItem[] = [
 { path: '/home', label: 'Home', icon: 'home',emoji: '🏠'  },
 { path: '/inbound', label: 'Inbound', icon: 'inbound',emoji: '📥' },
@@ -124,7 +127,10 @@ export class ShellComponent {
     this.sync.start();
     this.router.events.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((e) => {
       if (e instanceof NavigationStart) this.navigating.set(true);
-      else if (e instanceof NavigationEnd || e instanceof NavigationCancel || e instanceof NavigationError) this.navigating.set(false);
+      else if (e instanceof NavigationEnd || e instanceof NavigationCancel || e instanceof NavigationError) {
+        this.navigating.set(false);
+        if (e instanceof NavigationEnd) this.scrollArea()?.nativeElement.scrollTo({ top: 0 });
+      }
     });
     this.scanner.start();
     this.scanner.scan$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((code) => {

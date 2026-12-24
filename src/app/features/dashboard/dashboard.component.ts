@@ -27,7 +27,7 @@ import { fmtDay } from '../../core/utils/date.util';
     </div>
 
     <div class="stagger mt-6 grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-      <app-stat-card label="Waiting to deliver" [value]="s().pending" [hint]="s().stale + ' waiting ' + staleDays + '+ days'" icon="box" tone="info" link="/tracking" [query]="{ tab: 'waiting' }" />
+      <app-stat-card label="Waiting to deliver" [value]="s().pending" [hint]="s().stale + ' waiting ' + staleDays + '+ days'" icon="box" tone="info"/>
       <app-stat-card label="Delivered today" [value]="s().deliveredToday" [hint]="'of ' + s().receivedToday + ' received today'" icon="check" tone="ok" link="/tracking" [query]="{ tab: 'delivered' }" />
       <app-stat-card label="Booking to send" [value]="s().outboundPending" [hint]="s().bookedToday + ' booked today'" icon="outbound" tone="brand" link="/tracking" [query]="{ tab: 'booking' }" />
       <app-stat-card label="Prepaid at counter" [value]="s().prepaidToday | inr" [hint]="s().prepaidCount + ' bookings today'" icon="inbound" tone="ok" link="/tracking" [query]="{ tab: 'prepaid' }" />
@@ -72,7 +72,7 @@ import { fmtDay } from '../../core/utils/date.util';
       </section>
     </div>
 
-    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div class="mt-4">
       <section class="card card-pad">
         <h2 class="font-bold">Delivered today by staff</h2>
         @if (s().staff.length === 0) {
@@ -86,13 +86,13 @@ import { fmtDay } from '../../core/utils/date.util';
       </section>
 
       <section class="card card-pad">
-<div class="flex items-center justify-between">
+<!-- <div class="flex items-center justify-between">
   <h2 class="font-bold">
     <a routerLink="/overdue" class="hover:text-brand">Needs attention</a>
     @if (s().overdueCount) { <span class="badge badge-bad ml-1">{{ s().overdueCount }}</span> }
   </h2>
   <a routerLink="/overdue" class="text-xs font-semibold text-brand">See all</a>
-</div>
+</div> -->
 @if (s().oldest.length === 0) {
   <p class="mt-3 text-sm text-muted">Nothing is overdue.</p>
 }

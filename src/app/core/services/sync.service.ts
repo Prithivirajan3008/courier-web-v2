@@ -57,11 +57,10 @@ export class SyncService {
     }
   }
 
-  async resetAndResync(): Promise<void> {
-    for (const k of ['lastPull', 'initialStarted', 'initialDone']) await this.db.delete('meta', k);
-    await this.syncNow();
-  }
-
+async resetAndResync(): Promise<void> {
+  await this.db.delete('meta', 'lastPull');
+  await this.syncNow();
+}
   async syncNow(): Promise<void> {
     if (this.running || !this.auth.isLoggedIn()) return;
     if (!this.settings.settings().syncEnabled) {
@@ -138,30 +137,24 @@ if (rejectedAll.length) this.toast.error(this.describeRejected(rejectedAll));
   return `Server rejected ${r.length} change${r.length === 1 ? '' : 's'}: ${parts.join('; ')}.`;
 }
 
-  private async pull(): Promise<void> {
-    const flag = (key: string, value = true) => this.db.putAll([{ store: 'meta', value: { key, value } }]);
-    let done = !!(await this.db.get('meta', 'initialDone'));
-    if (!done && (await this.db.get('meta', 'lastPull')) && !(await this.db.get('meta', 'initialStarted'))) {
-      await flag('initialDone');
-      done = true;
-    }
-
-    let more = true;
-    while (more) {
-      const meta = await this.db.get<{ value: string }>('meta', 'lastPull');
-      let params = new HttpParams().set('since', meta?.value ?? '');
-      const days = this.settings.settings().historyDays;
-      if (!done && days > 0) params = params.set('days', days);
-      const res = await firstValueFrom(this.http.get<PullResponse>('/api/sync/pull', { params }));
-      await this.parcels.applyRemote(res.parcels as Parcel[]);
-      await this.users.applyRemote(res.users as User[]);
-      await this.db.putAll([{ store: 'meta', value: { key: 'lastPull', value: res.cursor } }]);
-      if (!done) await flag('initialStarted');
-      more = res.more;
-    }
-    if (!done) await flag('initialDone');
+private async pull(): Promise<void> {
+  // one-time full resync, to fetch old parcels skipped by the days filter
+  if (!(await this.db.get('meta', 'fullSyncDone'))) {
+    await this.db.delete('meta', 'lastPull');
+    await this.db.putAll([{ store: 'meta', value: { key: 'fullSyncDone', value: true } }]);
   }
 
+  let more = true;
+  while (more) {
+    const meta = await this.db.get<{ value: string }>('meta', 'lastPull');
+    const params = new HttpParams().set('since', meta?.value ?? '');
+    const res = await firstValueFrom(this.http.get<PullResponse>('/api/sync/pull', { params }));
+    await this.parcels.applyRemote(res.parcels as Parcel[]);
+    await this.users.applyRemote(res.users as User[]);
+    await this.db.putAll([{ store: 'meta', value: { key: 'lastPull', value: res.cursor } }]);
+    more = res.more;
+  }
+}
   private async refreshPending(): Promise<void> {
     this.pending.set(await this.db.count('queue'));
   }

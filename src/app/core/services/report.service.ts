@@ -20,6 +20,8 @@ export interface ReportResult {
   outboundPending: number;
   pending: number;
   returned: number;
+  inboundCount: number;
+inboundCod: number;
   outbound: number;
   codToCollect: number;
   codCollected: number;
@@ -84,6 +86,8 @@ export class ReportService {
       total: rows.length,
       delivered: inbound.filter((p) => p.status === 'DELIVERED').length,
       pending: inbound.filter((p) => PENDING_DELIVERY.includes(p.status)).length,
+      inboundCount: inbound.length,
+inboundCod: inbound.filter((p) => p.paymentMode === 'COD').reduce((s, p) => s + p.codAmount, 0),
       returned: inbound.filter((p) => p.status === 'RTO').length,
       outbound: rows.filter((p) => p.direction === 'OUTBOUND').length,
       outboundPending: rows.filter((p) => p.direction === 'OUTBOUND' && p.status === 'BOOKED').length,

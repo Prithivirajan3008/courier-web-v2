@@ -30,12 +30,12 @@ interface NavItem {
         <img src="images/Priya-agency-logo.png" alt="Priya Agency" class="size-9 shrink-0 rounded-lg object-contain" />
         <div class="min-w-0">
           <p class="truncate text-lg leading-tight tracking-wide">
-  <span class="font-black text-[#FF6B6B]">Priya</span> <span class="font-semibold text-[#2ED8A3]"> Agency</span>
+  <span class="font-black text-[#E5484D]">Priya</span> <span class="font-semibold text-[#1FA87F]"> Agency</span>
 </p>
           <!-- <p class="truncate text-xs text-nav-ink/80">{{ settings.settings().officeName }}</p> -->
         </div>
       </div>
-      <nav class="nav-scroll flex-1 space-y-0.5 overflow-y-auto px-3 pb-4" aria-label="Main">d
+      <nav class="nav-scroll flex-1 space-y-0.5 overflow-y-auto px-3 pb-4" aria-label="Main">
         @for (item of items; track item.path) {
           @if (!item.admin || auth.isAdmin()) {
             <a [routerLink]="item.path" routerLinkActive="nav-active bg-white/10 text-white" (click)="drawer.set(false)"
@@ -111,8 +111,6 @@ export class ShellComponent {
 { path: '/home', label: 'Home', icon: 'home',emoji: '🏠'  },
 { path: '/inbound', label: 'Inbound', icon: 'inbound',emoji: '📥' },
 { path: '/booking', label: 'Booking', icon: 'outbound',emoji: '📦' },
-    { path: '/tracking', label: 'Tracking', icon: 'truck',emoji: '🚚' },
-    { path: '/overdue', label: 'Overdue', icon: 'alert',emoji: '⏰' },
    { path: '/customers', label: 'Admin Panel', icon: 'user',emoji: '🧑‍💼' },
    { path: '/dial', label: 'Dial', icon: 'phone', emoji: '📞' },
     { path: '/scan', label: 'Scan', icon: 'scan',emoji: '📷' },

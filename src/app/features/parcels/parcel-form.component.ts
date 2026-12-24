@@ -16,6 +16,10 @@ import { DestroyRef } from '@angular/core';
 import { IconComponent } from '../../shared/icon.component';
 import { PhotoService } from '../../core/services/photo.service';
 import { CameraService } from '../../core/services/camera.service';
+import { LANDLINE_PATTERN } from '../../core/utils/format.util';
+
+type PhoneType = 'MOBILE' | 'LANDLINE' | 'NONE';
+
 @Component({
   selector: 'app-parcel-form',
   imports: [TitleCaseDirective, IconComponent, CameraScannerComponent,DigitsDirective, SelectComponent, DatePickerComponent, ReactiveFormsModule, RouterLink],
@@ -61,11 +65,21 @@ import { CameraService } from '../../core/services/camera.service';
             <input id="rn" class="input" appTitle formControlName="receiverName" />
            @if (invalid('receiverName')) { <p class="field-error">Enter the name.</p> }
           </div>
-          <div>
-            <label class="label" for="rp">Phone</label>
-            <input id="rp" class="input num" [appDigits]="10" placeholder="10 digit mobile" formControlName="receiverPhone" />
-           @if (invalid('receiverPhone')) { <p class="field-error">Enter exactly 10 digits.</p> }
-          </div>
+  <div class="sm:col-span-2">
+    <span class="label">Customer contact</span>
+    <div class="flex flex-wrap gap-2">
+      @for (o of phoneTypes; track o.value) {
+        <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm font-semibold">
+          <input type="radio" class="size-4 accent-[var(--brand)]" formControlName="phoneType" [value]="o.value" />{{ o.label }}
+        </label>
+      }
+    </div>
+  </div>
+<div>
+  <label class="label" for="rp">{{ phoneLabel() }}</label>
+  <input id="rp" class="input num" [class.opacity-50]="form.controls.receiverPhone.disabled" [appDigits]="phoneMax()" [placeholder]="phoneHint()" formControlName="receiverPhone" />
+  @if (invalid('receiverPhone')) { <p class="field-error">{{ phoneError() }}</p> }
+</div>
 <div>
   <label class="label" for="ap">Alternate phone (optional)</label>
   <input id="ap" class="input num" [appDigits]="10" placeholder="10 digit mobile" formControlName="alternatePhone" />
@@ -192,6 +206,12 @@ protected readonly photoUrl = signal('');
 
 protected readonly camera = inject(CameraService);
 
+protected readonly phoneTypes: { value: PhoneType; label: string }[] = [
+  { value: 'MOBILE', label: 'Phone' },
+  { value: 'LANDLINE', label: 'Landline' },
+  { value: 'NONE', label: 'Optional' },
+];
+
 protected async choosePhoto(fileInput: HTMLInputElement): Promise<void> {
   if (!this.camera.native) { fileInput.click(); return; }
   try {
@@ -252,7 +272,8 @@ protected backQueryParams() {
     date: [toDay(), Validators.required],
 
     receiverName: ['', Validators.required],
-  receiverPhone: ['', [Validators.required, Validators.pattern(PHONE_PATTERN)]],
+phoneType: ['MOBILE' as PhoneType],
+receiverPhone: ['', [Validators.required, Validators.pattern(PHONE_PATTERN)]],
 alternatePhone: ['', Validators.pattern(PHONE_PATTERN)],
     receiverAddress: ['', Validators.required],
      landmark: ['', Validators.maxLength(120)],
@@ -272,6 +293,28 @@ senderAddress: [''],
   });
 
   private readonly directionValue = toSignal(this.form.controls.direction.valueChanges, { initialValue: 'INBOUND' as Direction });
+  private readonly phoneTypeValue = toSignal(this.form.controls.phoneType.valueChanges, { initialValue: 'MOBILE' as PhoneType });
+protected readonly phoneMax = computed(() => (this.phoneTypeValue() === 'LANDLINE' ? 13 : 10));
+protected readonly phoneLabel = computed(() => ({ MOBILE: 'Phone', LANDLINE: 'Landline', NONE: 'Phone (not required)' })[this.phoneTypeValue()]);
+protected readonly phoneHint = computed(() => ({ MOBILE: '10 digit mobile', LANDLINE: '8 to 13 digits', NONE: 'Not required' })[this.phoneTypeValue()]);
+protected phoneError(): string {
+  return this.phoneTypeValue() === 'LANDLINE' ? 'Enter 8 to 13 digits.' : 'Enter exactly 10 digits.';
+}
+
+private applyPhoneRules(): void {
+  const c = this.form.controls.receiverPhone;
+  const t = this.form.controls.phoneType.value;
+  if (t === 'NONE') {
+    c.clearValidators();
+    c.setValue('', { emitEvent: false });
+    c.disable({ emitEvent: false });
+  } else {
+    c.enable({ emitEvent: false });
+    c.setValidators([Validators.required, Validators.pattern(t === 'LANDLINE' ? LANDLINE_PATTERN : PHONE_PATTERN)]);
+    if (t === 'MOBILE' && c.value.length > 10) c.setValue(c.value.slice(0, 10), { emitEvent: false });
+  }
+  c.updateValueAndValidity();
+}
   protected isInbound = () => this.directionValue() === 'INBOUND';
 
   private readonly paymentValue = toSignal(this.form.controls.paymentMode.valueChanges, { initialValue: 'PREPAID' as PaymentMode });
@@ -287,6 +330,10 @@ inject(DestroyRef).onDestroy(() => this.setPhoto(null));
   const pin = this.form.controls.pincode;
   if (pin.value === '' || pin.value === DEFAULT_PINCODE) pin.setValue(dir === 'INBOUND' ? DEFAULT_PINCODE : '');
 });
+
+    this.form.controls.phoneType.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.applyPhoneRules();
+    });
 
     this.form.controls.paymentMode.valueChanges.pipe(takeUntilDestroyed()).subscribe((mode) => {
       const cod = this.form.controls.codAmount;
@@ -316,6 +363,10 @@ if (this.parcels.isLocked(p)) {
   return;
 }
      this.form.patchValue({ ...p, alternatePhone: p.alternatePhone ?? '' });
+     this.form.controls.phoneType.setValue(
+  p.phoneNone ? 'NONE' : p.receiverPhone && p.receiverPhone.length !== 10 ? 'LANDLINE' : 'MOBILE',
+);
+      this.applyPhoneRules();
       if (!p.codAmount) this.form.controls.codAmount.setValue(null);
       if (!p.prepaidAmount) this.form.controls.prepaidAmount.setValue(null);
       this.form.controls.direction.disable();
@@ -329,11 +380,15 @@ if (this.parcels.isLocked(p)) {
     if (this.form.invalid) return;
     this.busy.set(true);
     try {
-        const raw = this.form.getRawValue();
+
+const { phoneType, ...rest } = this.form.getRawValue();
+const raw = rest;
 const inbound = raw.direction === 'INBOUND';
 const isCod = raw.paymentMode === 'COD';
 const v = {
   ...raw,
+  phoneNone: phoneType === 'NONE',
+  receiverPhone: phoneType === 'NONE' ? '' : raw.receiverPhone,
   weightKg: inbound ? 0 : raw.weightKg,
   pieces: inbound ? 1 : raw.pieces,
   codAmount: isCod ? (raw.codAmount ?? 0) : 0,
@@ -383,10 +438,11 @@ const v = {
       pieces: 1,
       paymentMode: 'PREPAID',
       prepaidAmount: null,
-      
+      phoneType: 'MOBILE',
       codAmount: null,
       remarks: '',
     });
+    this.applyPhoneRules();
     this.setPhoto(null)
     this.submitted.set(false);
         window.scrollTo({ top: 0, behavior: 'smooth' });

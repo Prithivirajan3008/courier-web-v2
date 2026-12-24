@@ -1,6 +1,9 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom, timeout } from 'rxjs';
 import { AppSettings } from '../models/sync.model';
 import { Capacitor } from '@capacitor/core';
+import { DbService } from './db.service';
 const KEY = 'cd.settings';
 
 const DEPLOYED_API = 'https://courier-api-vbnh.onrender.com';
@@ -10,8 +13,8 @@ function defaultApiUrl(): string {
   const { protocol, hostname, port, origin } = window.location;
   if (protocol === 'app:') return DEPLOYED_API;                 // Electron exe (app://local)
   if (hostname.endsWith('.netlify.app')) return DEPLOYED_API;   // production web
-  const isDevServer = /^4[23]\d\d$/.test(port);                 // ng serve on 4200-4399
-  if (isDevServer) return `http://${hostname}:3000`;            // local backend
+  const isDevServer = /^(4[23]\d\d|4600)$/.test(port);              // ng serve on 4200-4399
+  if (isDevServer) return `http://${hostname}:4500`;            // local backend
   if (protocol.startsWith('http')) return origin;
   return DEPLOYED_API;                                          // file:// or anything else
 }
@@ -48,6 +51,8 @@ function defaultApiUrl(): string {
 // }
 @Injectable({ providedIn: 'root' })
 export class SettingsService {
+  private readonly db = inject(DbService);
+  private readonly http = inject(HttpClient);
   private readonly _settings = signal<AppSettings>(this.read());
   readonly settings = this._settings.asReadonly();
 
@@ -69,6 +74,28 @@ export class SettingsService {
   const next = { ...this._settings(), ...patch, ...('apiUrl' in patch ? { apiUrlCustom: true } : {}) };
   this._settings.set(next);
   localStorage.setItem(KEY, JSON.stringify(next));
+}
+
+/** Apply the settings now, store them on this device (IndexedDB) and on the server. Returns false if the server did not get them. */
+async save(next: AppSettings): Promise<boolean> {
+  const value: AppSettings = {
+    ...next,
+    officeName: next.officeName.trim(),
+    officeAddress: next.officeAddress.trim(),
+    officeMapUrl: next.officeMapUrl.trim(),
+    officePhone: next.officePhone.trim(),
+    apiUrl: next.apiUrl.trim(),
+  };
+  const stored = { ...value, apiUrlCustom: true };
+  this._settings.set(value);
+  localStorage.setItem(KEY, JSON.stringify(stored));
+  await this.db.putAll([{ store: 'meta', value: { key: 'settings', value: stored } }]);
+  try {
+    await firstValueFrom(this.http.put('/api/settings', value).pipe(timeout(8000)));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 private read(): AppSettings {

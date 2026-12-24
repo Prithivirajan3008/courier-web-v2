@@ -51,6 +51,7 @@ export interface Parcel extends BaseEntity {
   
   deliveredAt: string | null;
   history: ParcelEvent[];
+  phoneNone?: boolean;
   createdBy: string;
 }
 

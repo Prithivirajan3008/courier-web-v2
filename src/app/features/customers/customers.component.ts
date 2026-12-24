@@ -33,11 +33,14 @@ imports: [RouterLink, InrPipe, IconComponent, PaginationComponent, StatusBadgeCo
       @if (results().length) {
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs font-semibold text-muted"><b class="num text-ink">{{ selectedRows().length }}</b> selected</span>
-          <button class="btn btn-outline" [disabled]="!selectedRows().length || busy()" (click)="openShare()">
+          <button class="btn btn-outline" [disabled]="!selectedRows().length || busy()" (click)="openPhoneDlg('share')">
             <app-icon name="share" [size]="18" />Share on WhatsApp
           </button>
-          <button class="btn btn-primary" [disabled]="!selectedRows().length || busy()" (click)="print()">
+          <button class="btn btn-primary" [disabled]="!selectedRows().length || busy()" (click)="openPhoneDlg('print')">
             @if (printing()) { <span class="spin"></span> } @else { <app-icon name="print" [size]="18" /> }Print
+          </button>
+          <button class="btn btn-outline" [disabled]="!selectedRows().length || busy()" (click)="openPhoneDlg('pdf')">
+            @if (savingPdf()) { <span class="spin"></span> } @else { <app-icon name="download" [size]="18" /> }Save as PDF
           </button>
         </div>
       }
@@ -120,6 +123,37 @@ imports: [RouterLink, InrPipe, IconComponent, PaginationComponent, StatusBadgeCo
       </div>
     }
 
+    @if (phoneDlgOpen()) {
+      <div class="no-print fixed inset-0 z-[60] grid place-items-center p-4">
+        <div class="fade-in absolute inset-0 bg-black/50" (click)="phoneDlgOpen.set(false)"></div>
+        <div role="dialog" aria-modal="true" aria-labelledby="pd-title" class="card pop relative w-full max-w-sm p-6 shadow-2xl">
+          <h2 id="pd-title" class="text-lg font-extrabold">Disable Phone No</h2>
+          <div class="mt-4 space-y-2 text-sm">
+            <label class="flex items-center gap-2 font-semibold">
+              <input type="checkbox" class="size-4 accent-[var(--brand)]" [checked]="hideAll()" (change)="toggleHideAll()" />
+              All
+            </label>
+            <label class="flex items-center gap-2">
+              <input type="checkbox" class="size-4 accent-[var(--brand)]" [checked]="hideAll() || hideDetails()" [disabled]="hideAll()" (change)="hideDetails.set(!hideDetails())" />
+              Customer details
+            </label>
+            <label class="flex items-center gap-2">
+              <input type="checkbox" class="size-4 accent-[var(--brand)]" [checked]="hideAll() || hideDestination()" [disabled]="hideAll()" (change)="hideDestination.set(!hideDestination())" />
+              Destination
+            </label>
+            <label class="flex items-center gap-2">
+              <input type="checkbox" class="size-4 accent-[var(--brand)]" [checked]="hideAll() || hideSender()" [disabled]="hideAll()" (change)="hideSender.set(!hideSender())" />
+              Sender
+            </label>
+          </div>
+          <div class="mt-6 flex justify-end gap-2">
+            <button type="button" class="btn btn-ghost" (click)="phoneDlgOpen.set(false)">Cancel</button>
+            <button type="button" class="btn btn-primary" (click)="confirmPhoneDlg()">OK</button>
+          </div>
+        </div>
+      </div>
+    }
+
     @if (waOpen()) {
       <div class="no-print fixed inset-0 z-[60] grid place-items-center p-4">
         <div class="fade-in absolute inset-0 bg-black/50" (click)="waOpen.set(false)"></div>
@@ -159,9 +193,16 @@ private readonly pdf = inject(LetterpadPdfService);
 private readonly files = inject(FileService);
   protected readonly printing = signal(false);
   protected readonly sharing = signal(false);
-  protected readonly busy = computed(() => this.printing() || this.sharing());
+  protected readonly savingPdf = signal(false);
+  protected readonly busy = computed(() => this.printing() || this.sharing() || this.savingPdf());
   protected readonly waOpen = signal(false);
   protected readonly waPhone = signal('');
+  protected readonly phoneDlgOpen = signal(false);
+  protected readonly hideAll = signal(true);
+  protected readonly hideDetails = signal(false);
+  protected readonly hideDestination = signal(false);
+  protected readonly hideSender = signal(false);
+  private pendingAction: 'print' | 'share' | 'pdf' | null = null;
   protected readonly pageSize = signal(Number(localStorage.getItem('cd.pageSize')) || 25);
   protected readonly dmy = fmtDay;
 
@@ -277,15 +318,22 @@ protected reset(): void {
 
 private pdfData(rows: Parcel[]): LetterpadData {
   const first = rows[0];
+  const q = this.query();
+  const hasCustomerSearch = !!(q && (q.awb.trim() || q.name.trim() || q.phone.replace(/\D/g, '')));
   const partnerLabel = (v: string) => PARTNERS.find((x) => x.value === v)?.label ?? v;
   return {
     printDate: fmtDay(toDay()),
-    customerName: first.receiverName,
-    customerPhone: first.receiverPhone,
-    customerAddress: [first.receiverAddress, first.landmark ? `Near ${first.landmark}` : '', first.pincode].filter(Boolean).join(', '),
+    customerName: hasCustomerSearch ? first.receiverName : '',
+    customerPhone: hasCustomerSearch ? first.receiverPhone : '',
+    customerAddress: hasCustomerSearch ? [first.receiverAddress, first.landmark ? `Near ${first.landmark}` : '', first.pincode].filter(Boolean).join(', ') : '',
    totalParcels: rows.length,
 fromDate: this.query()?.from ? fmtDay(this.query()!.from) : '',
 toDate: this.query()?.to ? fmtDay(this.query()!.to) : '',
+    hidePhone: {
+      details: this.hideAll() || this.hideDetails(),
+      destination: this.hideAll() || this.hideDestination(),
+      sender: this.hideAll() || this.hideSender(),
+    },
     parcels: rows.map((p, i) => ({
       sno: i + 1,
       awb: p.awb,
@@ -328,7 +376,7 @@ protected async print(): Promise<void> {
     }
   } catch {
     win?.close();
-    this.toast.error('Could not prepare the PDF. Check that public/docs/letterpad.pdf exists.');
+    this.toast.error('Could not prepare the PDF. Check that public/docs/1.pdf and public/docs/2.pdf exist.');
   } finally {
     this.printing.set(false);
   }
@@ -360,11 +408,48 @@ protected async share(): Promise<void> {
     this.waOpen.set(false);
   } catch {
     win?.close();
-    this.toast.error('Could not prepare the PDF. Check that public/docs/letterpad.pdf exists.');
+    this.toast.error('Could not prepare the PDF. Check that public/docs/1.pdf and public/docs/2.pdf exist.');
   } finally {
     this.sharing.set(false);
   }
 }
+
+  protected async saveAsPdf(): Promise<void> {
+    const rows = this.selectedRows();
+    if (!rows.length || this.savingPdf()) return;
+    this.savingPdf.set(true);
+    try {
+      const blob = await this.pdf.render(this.pdfData(rows));
+      await this.files.save(blob, `customer-${rows[0].awb}.pdf`);
+    } catch {
+      this.toast.error('Could not prepare the PDF. Check that public/docs/1.pdf and public/docs/2.pdf exist.');
+    } finally {
+      this.savingPdf.set(false);
+    }
+  }
+
+  protected openPhoneDlg(action: 'print' | 'share' | 'pdf'): void {
+    if (!this.selectedRows().length) return;
+    this.pendingAction = action;
+    this.hideAll.set(true);
+    this.hideDetails.set(false);
+    this.hideDestination.set(false);
+    this.hideSender.set(false);
+    this.phoneDlgOpen.set(true);
+  }
+
+  protected toggleHideAll(): void {
+    this.hideAll.set(!this.hideAll());
+  }
+
+  protected confirmPhoneDlg(): void {
+    const action = this.pendingAction;
+    this.phoneDlgOpen.set(false);
+    this.pendingAction = null;
+    if (action === 'print') void this.print();
+    else if (action === 'share') this.openShare();
+    else if (action === 'pdf') void this.saveAsPdf();
+  }
 
   protected openShare(): void {
     this.waPhone.set('');

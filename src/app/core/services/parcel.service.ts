@@ -67,10 +67,44 @@ readonly overdue = computed(() => {
 async confirmDial(id: string): Promise<Parcel> {
   const p = this.require(id);
   if (this.isLocked(p)) throw new LockedParcelError(p.status);
+  if (p.remarks) throw new Error('Remove the remark before confirming.');
   return this.save({
     ...p,
     dialConfirmed: true,
     history: [...p.history, this.event(p.status, 'Call confirmed')],
+  });
+}
+
+async unconfirmDial(id: string): Promise<Parcel> {
+  const p = this.require(id);
+  if (!p.dialConfirmed) return p;
+  return this.save({
+    ...p,
+    dialConfirmed: false,
+    history: [...p.history, this.event(p.status, 'Call confirmation reverted')],
+  });
+}
+
+async setDialRemark(id: string, remark: string): Promise<Parcel> {
+  const p = this.require(id);
+  const text = remark.trim();
+  if (!text) throw new Error('Remark is empty.');
+  if (p.dialConfirmed) throw new Error('A confirmed parcel cannot get a remark.');
+  if (this.isLocked(p)) throw new LockedParcelError(p.status);
+  return this.save({
+    ...p,
+    remarks: text,
+    history: [...p.history, this.event(p.status, 'Dial remark added')],
+  });
+}
+
+async clearDialRemark(id: string): Promise<Parcel> {
+  const p = this.require(id);
+  if (!p.remarks) return p;
+  return this.save({
+    ...p,
+    remarks: '',
+    history: [...p.history, this.event(p.status, 'Dial remark removed')],
   });
 }
 
@@ -95,7 +129,7 @@ if (this.isLocked(p)) throw new LockedParcelError(p.status);
     if (o.senderAddress !== undefined) o.senderAddress = o.senderAddress.trim();
     if (o.senderName !== undefined) o.senderName = titleCase(o.senderName.trim());
         if (o.landmark !== undefined) o.landmark = o.landmark.trim();
-    if (o.receiverPhone !== undefined) o.receiverPhone = cleanPhone(o.receiverPhone);
+    if (o.receiverPhone !== undefined) o.receiverPhone = o.receiverPhone.replace(/\D/g, '').slice(0, 13);
     if (o.senderPhone !== undefined) o.senderPhone = cleanPhone(o.senderPhone);
     if (o.alternatePhone !== undefined) o.alternatePhone = cleanPhone(o.alternatePhone);
     if (o.pincode !== undefined) o.pincode = cleanPincode(o.pincode);
@@ -167,7 +201,7 @@ async create(draft: ParcelDraft): Promise<Parcel> {
 missingFields(p: Parcel): string[] {
   const m: string[] = [];
   if (!p.receiverName?.trim()) m.push('Receiver name');
-  if (!/^\d{10}$/.test(p.receiverPhone ?? '')) m.push('Receiver phone');
+  if (!p.phoneNone && !/^\d{8,13}$/.test(p.receiverPhone ?? '')) m.push('Receiver phone');
   if (!p.receiverAddress?.trim()) m.push('Receiver address');
   if (p.paymentMode === 'COD' && !(p.codAmount > 0)) m.push('COD amount');
   return m;

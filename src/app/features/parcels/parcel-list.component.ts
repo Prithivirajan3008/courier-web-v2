@@ -16,7 +16,7 @@ import { PaginationComponent } from '../../shared/pagination.component';
 import { SelectComponent } from '../../shared/select.component';
 import { toDay } from '../../core/utils/date.util';
 import { cleanPhone } from '../../core/utils/format.util';
-import { buildParcelWhatsapp } from '../../core/utils/whatsapp.util';
+import { buildParcelWhatsapp, buildParcelsWhatsapp } from '../../core/utils/whatsapp.util';
 import { SheetPdfService } from '../../core/services/sheet-pdf.service';
 import { FileService } from '../../core/services/file.service';
 
@@ -43,6 +43,9 @@ import { PhotoService } from '../../core/services/photo.service';
       </button>
     }
     <a routerLink="/parcels/new" [queryParams]="{ direction: direction() }" class="btn btn-primary"><app-icon name="plus" [size]="18" />New parcel</a>
+    @if (direction() === 'OUTBOUND') {
+      <button type="button" class="btn btn-outline" [disabled]="selectedParcels().length === 0" (click)="openShareAll()"><app-icon name="share" [size]="18" />Share on WhatsApp</button>
+    }
   </div>
 </div>
 
@@ -81,8 +84,8 @@ import { PhotoService } from '../../core/services/photo.service';
         @if (bulkBusy()) { <span class="spin"></span> } @else { <app-icon name="check" [size]="16" /> }Delivered all
       </button>
     } @else if (canDispatch()) {
-      <button class="btn btn-primary btn-sm" (click)="dispatch()"><app-icon name="outbound" [size]="16" />Mark sent to branch</button>
-    } @else {
+      <button class="btn btn-primary btn-sm" (click)="dispatch()"><app-icon name="outbound" [size]="16" />Mark sent to branch ({{ dispatchCount() }})</button>
+    } @else if (direction() === 'INBOUND') {
       <span class="text-xs text-muted">Select only parcels that are waiting.</span>
     }
     <button class="btn btn-ghost btn-sm ml-auto" (click)="selected.set(empty)">Clear</button>
@@ -95,7 +98,7 @@ import { PhotoService } from '../../core/services/photo.service';
     <span class="flex items-center gap-2">
       @if (selectableAll().length) {
         <button type="button" class="btn btn-ghost btn-sm" (click)="toggleAll()">
-          {{ allSelected() ? 'Unselect all' : 'Select all ' + (direction() === 'INBOUND' ? 'waiting' : 'booked') + ' (' + selectableAll().length + ')' }}
+          {{ allSelected() ? 'Unselect all' : (direction() === 'INBOUND' ? 'Select all waiting (' + selectableAll().length + ')' : 'Select all (' + selectableAll().length + ')') }}
         </button>
       }
       @if (hasFilters()) { <button type="button" class="btn btn-ghost btn-sm" (click)="clear()">Clear filters</button> }
@@ -269,6 +272,21 @@ import { PhotoService } from '../../core/services/photo.service';
     </div>
   </div>
 }
+@if (shareAllOpen()) {
+  <div class="no-print fixed inset-0 z-[60] grid place-items-center p-4">
+    <div class="fade-in absolute inset-0 bg-black/50" (click)="shareAllOpen.set(false)"></div>
+    <div role="dialog" aria-modal="true" aria-labelledby="sha-title" class="card pop relative w-full max-w-sm p-6 shadow-2xl">
+      <h2 id="sha-title" class="text-lg font-extrabold">Share on WhatsApp</h2>
+      <p class="mt-1 text-sm text-muted">Details of <b class="num text-ink">{{ selectedParcels().length }}</b> selected parcels will be sent to this number as a numbered list.</p>
+      <label class="label mt-4" for="shap">WhatsApp number</label>
+      <input id="shap" class="input num" inputmode="numeric" placeholder="10 digit mobile" [value]="shareAllPhone()" (input)="shareAllPhone.set(digits($event))" (keydown.enter)="sendShareAll()" />
+      <div class="mt-6 flex justify-end gap-2">
+        <button type="button" class="btn btn-ghost" (click)="shareAllOpen.set(false)">Cancel</button>
+        <button type="button" class="btn btn-primary" [disabled]="shareAllPhone().length !== 10 || selectedParcels().length === 0" (click)="sendShareAll()">Open WhatsApp</button>
+      </div>
+    </div>
+  </div>
+}
 <app-photo-dialog [parcelId]="photoFor()" (closed)="photoFor.set(null)" />`
 })
 export class ParcelListComponent {
@@ -285,6 +303,8 @@ private readonly files = inject(FileService);
 protected readonly pdfBusy = signal(false);
 protected readonly shareFor = signal<Parcel | null>(null);
 protected readonly sharePhone = signal('');
+protected readonly shareAllOpen = signal(false);
+protected readonly shareAllPhone = signal('');
 
   protected readonly search = signal('');
   protected readonly sender = signal('');
@@ -343,9 +363,9 @@ protected setTo(v: string): void {
     return this.filtered().slice((page - 1) * size, page * size);
   });
 
-  /** Inbound: waiting to deliver. Booking: booked (ready to send). */
+  /** Inbound: waiting to deliver. Booking: all rows, including sent to branch. */
   protected isSelectable(p: { status: ParcelStatus }): boolean {
-    return this.direction() === 'INBOUND' ? WAITING_STATUSES.includes(p.status) : p.status === 'BOOKED';
+    return this.direction() === 'INBOUND' ? WAITING_STATUSES.includes(p.status) : true;
   }
 
   /** All selectable rows in the current filter (across all pages). */
@@ -366,10 +386,13 @@ protected setTo(v: string): void {
     return this.direction() === 'INBOUND' && list.length > 0 && list.every((p) => WAITING_STATUSES.includes(p.status));
   });
 
-  protected readonly canDispatch = computed(() => {
-    const list = this.selectedParcels();
-    return this.direction() === 'OUTBOUND' && list.length > 0 && list.every((p) => p.status === 'BOOKED');
-  });
+  protected readonly dispatchCount = computed(() =>
+    this.selectedParcels().filter((p) => p.status === 'BOOKED').length,
+  );
+
+  protected readonly canDispatch = computed(() =>
+    this.direction() === 'OUTBOUND' && this.dispatchCount() > 0,
+  );
 
 protected readonly hasFilters = computed(() =>
   !!(this.search() || this.sender() || this.partner() || this.status()) ||
@@ -465,9 +488,10 @@ protected clear(): void {
   }
 
   protected async dispatch(): Promise<void> {
-    const done = await this.parcels.dispatch(this.selectedParcels().map((p) => p.id));
+    const ids = this.selectedParcels().filter((p) => p.status === 'BOOKED').map((p) => p.id);
+    if (!ids.length) return;
+    const done = await this.parcels.dispatch(ids);
     this.toast.ok(`${done.length} parcel${done.length === 1 ? '' : 's'} marked sent to branch`);
-    this.selected.set(this.empty);
   }
 
 private sheetRows(): Parcel[] {
@@ -519,9 +543,26 @@ protected sendShare(): void {
   const p = this.shareFor();
   const phone = this.sharePhone();
   if (!p || !/^\d{10}$/.test(phone)) return;
-  const text = buildParcelWhatsapp(p, this.settings.settings().officeName);
+  const s = this.settings.settings();
+  const text = buildParcelWhatsapp(p, s.officeName, s.officePhone);
   void this.files.openUrl(`https://wa.me/91${phone}?text=${encodeURIComponent(text)}`);
   this.shareFor.set(null);
+}
+
+protected openShareAll(): void {
+  if (!this.selectedParcels().length) return;
+  this.shareAllPhone.set('');
+  this.shareAllOpen.set(true);
+}
+
+protected sendShareAll(): void {
+  const phone = this.shareAllPhone();
+  const list = this.selectedParcels();
+  if (!/^\d{10}$/.test(phone) || !list.length) return;
+  const s = this.settings.settings();
+  const text = buildParcelsWhatsapp(list, s.officeName, s.officePhone);
+  void this.files.openUrl(`https://wa.me/91${phone}?text=${encodeURIComponent(text)}`);
+  this.shareAllOpen.set(false);
 }
 
 protected async printSheet(): Promise<void> {

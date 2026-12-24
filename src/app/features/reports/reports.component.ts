@@ -44,13 +44,11 @@ import { fmtDateTime, fmtDay } from '../../core/utils/date.util';
       </div>
     </section>
 
-    <div class="stagger mt-4 grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <app-stat-card label="Parcels" [value]="r().total" icon="box" tone="info" />
-      <app-stat-card label="Delivered" [value]="r().delivered" [hint]="r().pending + ' waiting, ' + r().returned + ' returned'" icon="check" tone="ok" />
-      <app-stat-card label="COD collected" [value]="r().codCollected | inr" [hint]="'Cash ' + (r().codCash | inr) + ', UPI ' + (r().codUpi | inr) + ' (' + (r().codToCollect | inr) + ' still to collect)'" icon="inbound" tone="warn" />
-      <app-stat-card label="Bookings" [value]="r().outbound" [hint]="r().outboundPending + ' not yet sent to branch'" icon="outbound" tone="brand" />
-    </div>
-
+<div class="stagger mt-4 grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+  <app-stat-card label="Inbound" [value]="r().inboundCount" [hint]="'COD amount: ' + (r().inboundCod | inr)" icon="box" tone="info" />
+  <app-stat-card label="COD collected" [value]="r().codCollected | inr" [hint]="'Cash ' + (r().codCash | inr) + ', UPI ' + (r().codUpi | inr) + ' (' + (r().codToCollect | inr) + ' still to collect)'" icon="inbound" tone="warn" />
+  <app-stat-card label="Bookings" [value]="r().outbound" [hint]="r().outboundPending + ' not yet sent to branch'" icon="outbound" tone="brand" />
+</div>
     <div class="mt-4 grid gap-4 lg:grid-cols-2">
       <section class="card card-pad">
         <h2 class="font-bold">By status</h2>

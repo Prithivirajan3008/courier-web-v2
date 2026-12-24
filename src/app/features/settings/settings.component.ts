@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { AppSettings } from '../../core/models/sync.model';
 import { TimeAgoPipe } from '../../core/pipes/time-ago.pipe';
 import { ParcelService } from '../../core/services/parcel.service';
 import { SettingsService } from '../../core/services/settings.service';
@@ -20,23 +21,23 @@ import { ConfirmService } from '../../core/services/confirm.service';
         <h2 class="font-bold">Office</h2>
         <div>
           <label class="label" for="o">Office name</label>
-          <input id="o" class="input" appTitle [value]="settings.settings().officeName" (change)="settings.update({ officeName: val($event) })" />
+          <input id="o" class="input" appTitle [value]="draft().officeName" (change)="patch({ officeName: val($event) })" />
         </div>
         <div>
   <label class="label" for="oa">Shop address (sent in WhatsApp messages)</label>
-  <textarea id="oa" rows="2" class="input" [value]="settings.settings().officeAddress" (change)="settings.update({ officeAddress: val($event) })"></textarea>
+  <textarea id="oa" rows="2" class="input" [value]="draft().officeAddress" (input)="patch({ officeAddress: val($event) })"></textarea>
 </div>
 <div>
   <label class="label" for="om">Shop map link (Google Maps, sent in WhatsApp messages)</label>
-  <input id="om" class="input" placeholder="https://maps.app.goo.gl/..." [value]="settings.settings().officeMapUrl" (change)="settings.update({ officeMapUrl: val($event).trim() })" />
+  <input id="om" class="input" placeholder="https://maps.app.goo.gl/..." [value]="draft().officeMapUrl" (input)="patch({ officeMapUrl: val($event) })" />
 </div>
 <div>
   <label class="label" for="op">Shop phone (sent in WhatsApp messages)</label>
-  <input id="op" class="input num" inputmode="tel" placeholder="e.g. 9655657101" [value]="settings.settings().officePhone" (change)="settings.update({ officePhone: val($event).trim() })" />
+  <input id="op" class="input num" inputmode="tel" placeholder="e.g. 9655657101" [value]="draft().officePhone" (input)="patch({ officePhone: val($event) })" />
 </div>
         <div>
           <label class="label" for="th">Theme</label>
-          <app-select inputId="th" [options]="themes" [value]="settings.settings().theme" (valueChange)="settings.update({ theme: $any($event) })" />
+          <app-select inputId="th" [options]="themes" [value]="draft().theme" (valueChange)="patch({ theme: $any($event) })" />
         </div>
       </section>
 
@@ -44,11 +45,11 @@ import { ConfirmService } from '../../core/services/confirm.service';
         <h2 class="font-bold">Server and sync</h2>
         <p class="text-sm text-muted">Everything is saved on this device first. When the server is reachable, changes are sent to it and changes from other devices are brought in.</p>
         <label class="flex items-center gap-2 text-sm font-semibold">
-          <input type="checkbox" class="size-4 accent-[var(--brand)]" [checked]="settings.settings().syncEnabled" (change)="toggleSync($event)" />Sync with the server
+          <input type="checkbox" class="size-4 accent-[var(--brand)]" [checked]="draft().syncEnabled" (change)="patch({ syncEnabled: $any($event.target).checked })" />Sync with the server
         </label>
         <div>
           <label class="label" for="api">Server address</label>
-          <input id="api" class="input" placeholder="http://192.168.1.10:3000" [value]="settings.settings().apiUrl" (change)="settings.update({ apiUrl: val($event).trim() })" />
+          <input id="api" class="input" placeholder="http://192.168.1.10:3000" [value]="draft().apiUrl" (input)="patch({ apiUrl: val($event) })" />
           <p class="mt-1 text-xs text-muted">On another device, open this address in the browser to use the app there.</p>
         </div>
         <dl class="grid grid-cols-3 gap-3 text-sm">
@@ -74,7 +75,7 @@ import { ConfirmService } from '../../core/services/confirm.service';
         <div class="grid gap-4 sm:grid-cols-[16rem_1fr] sm:items-end">
           <div>
             <label class="label" for="hd">Keep finished parcels from</label>
-            <app-select inputId="hd" [options]="historyOptions" [value]="'' + settings.settings().historyDays" (valueChange)="settings.update({ historyDays: +$event })" />
+            <app-select inputId="hd" [options]="historyOptions" [value]="'' + draft().historyDays" (valueChange)="patch({ historyDays: +$event })" />
           </div>
           <div class="flex flex-wrap gap-2">
             <button class="btn btn-outline btn-sm" [disabled]="settings.settings().historyDays === 0 || pruning()" (click)="prune()">@if (pruning()) { <span class="spin"></span> }Free up space now</button>
@@ -84,6 +85,16 @@ import { ConfirmService } from '../../core/services/confirm.service';
         <p class="text-xs text-muted">"Free up space" removes older finished parcels from this device only (anything not yet synced is kept). "Download history again" re-fetches using the choice above. Reports only include what is on this device.</p>
       </section>
     </div>
+
+    @if (dirty()) {
+      <div class="card card-pad mt-4 flex flex-wrap items-center justify-between gap-3 border-brand">
+        <p class="text-sm font-semibold">You have unsaved changes.</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-ghost btn-sm" [disabled]="saving()" (click)="discard()">Discard</button>
+          <button type="button" class="btn btn-primary btn-sm" [disabled]="saving()" (click)="save()">@if (saving()) { <span class="spin"></span> }Save changes</button>
+        </div>
+      </div>
+    }
   `,
 })
 export class SettingsComponent {
@@ -108,18 +119,31 @@ private readonly confirmer = inject(ConfirmService);
   protected readonly testResult = signal('');
   protected readonly testOk = signal(false);
   protected readonly testing = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly draft = signal<AppSettings>({ ...this.settings.settings() });
+  protected readonly dirty = computed(() => JSON.stringify(this.draft()) !== JSON.stringify(this.settings.settings()));
 
   protected val(e: Event): string {
     return (e.target as HTMLInputElement).value;
   }
 
-  protected setTheme(e: Event): void {
-    this.settings.update({ theme: (e.target as HTMLSelectElement).value as 'light' | 'dark' | 'system' });
+  protected patch(p: Partial<AppSettings>): void {
+    this.draft.set({ ...this.draft(), ...p });
   }
 
-  protected toggleSync(e: Event): void {
-    this.settings.update({ syncEnabled: (e.target as HTMLInputElement).checked });
-    void this.sync.syncNow();
+  protected discard(): void {
+    this.draft.set({ ...this.settings.settings() });
+  }
+
+  protected async save(): Promise<void> {
+    if (this.saving() || !this.dirty()) return;
+    this.saving.set(true);
+    const saved = await this.settings.save(this.draft());
+    this.draft.set({ ...this.settings.settings() });
+    this.saving.set(false);
+    if (saved) this.toast.ok('Settings saved');
+    else this.toast.info('Settings saved on this device. The server did not get them.');
+    if (this.settings.settings().syncEnabled) void this.sync.syncNow();
   }
 
   protected async test(): Promise<void> {
@@ -132,7 +156,7 @@ private readonly confirmer = inject(ConfirmService);
   }
 
 protected async prune(): Promise<void> {
-  const days = this.settings.settings().historyDays;
+  const days = this.draft().historyDays;
   if (!days) return;
   const ok = await this.confirmer.ask({
     title: 'Free up space?',

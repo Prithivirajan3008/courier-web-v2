@@ -44,7 +44,7 @@ import { WaNotifyDialogComponent } from '../../shared/wa-notify-dialog.component
         <!-- Back link -->
         <a [routerLink]="backLink()" [queryParams]="backQuery()"
           class="no-print inline-flex items-center gap-1 rounded-lg py-1 pr-2 text-sm font-semibold text-muted transition-colors hover:text-brand">
-          <app-icon name="chevleft" [size]="16" />{{ from() === 'scan' ? 'Back to scan' : from() === 'tracking' ? 'Back to tracking' : from() === 'customers' ? 'Back to admin panel' : 'Back to list' }}
+          <app-icon name="chevleft" [size]="16" />{{ from() === 'scan' ? 'Back to scan' : from() === 'customers' ? 'Back to admin panel' : 'Back to list' }}
         </a>
 
         <section class="card pop relative mt-2 overflow-hidden">
@@ -489,11 +489,10 @@ export class ParcelDetailComponent {
 
 protected readonly backLink = computed(() => {
   if (this.from() === 'scan') return ['/scan'];
-  if (this.from() === 'tracking') return ['/tracking'];
   if (this.from() === 'customers') return ['/customers'];
   return ['/', this.parcel()?.direction === 'OUTBOUND' ? 'booking' : 'inbound'];
 });
-  protected readonly backQuery = computed(() => (this.from() === 'tracking' && this.tab() ? { tab: this.tab() } : null));
+protected readonly backQuery = computed(() => null);
 
   protected readonly locked = computed(() => {
     const p = this.parcel();
@@ -613,7 +612,8 @@ protected sendBoth(who: 'receiver' | 'sender'): void {
 
 
 private waMessage(p: Parcel): string {
-  return buildParcelWhatsapp(p, this.settings.settings().officeName);
+  const s = this.settings.settings();
+  return buildParcelWhatsapp(p, s.officeName, s.officePhone);
 }
   protected begin(s: ParcelStatus): void {
     const p = this.parcel();

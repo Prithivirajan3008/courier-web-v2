@@ -21,3 +21,4 @@ export const cleanPincode = (v: string): string => onlyDigits(v).slice(0, 6);
 export const PHONE_PATTERN = /^\d{10}$/;
 export const PINCODE_PATTERN = /^\d{6}$/;
 export const AWB_PATTERN = /^\d{11}$/;
+export const LANDLINE_PATTERN = /^\d{8,13}$/;

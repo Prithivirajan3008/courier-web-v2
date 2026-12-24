@@ -2,7 +2,7 @@ import { PARTNERS, STATUS_META } from '../constants/parcel.constants';
 import { Parcel } from '../models/parcel.model';
 import { fmtDay } from './date.util';
 
-export function buildParcelWhatsapp(p: Parcel, officeName: string): string {
+function parcelRows(p: Parcel): string {
   const weight = p.weightKg > 0 ? (p.weightKg < 1 ? `${Math.round(p.weightKg * 1000)} g` : `${p.weightKg} kg`) : '';
   const address = [p.receiverAddress, p.landmark ? `Near ${p.landmark}` : '', p.pincode].filter(Boolean).join(', ');
   const rows: [string, string][] = [
@@ -16,11 +16,30 @@ export function buildParcelWhatsapp(p: Parcel, officeName: string): string {
     ['Sent by', p.senderName],
     ['Weight', weight],
   ];
-  const body = rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');
-  const title = p.direction === 'OUTBOUND' ? 'Parcel booking details' : 'Parcel details';
-  return `*${officeName.toUpperCase()}*\n${title}\n\n${body}\n\nThank you.`;
+  return rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');
 }
 
+export function buildParcelWhatsapp(p: Parcel, officeName: string, officePhone = ''): string {
+  const body = parcelRows(p);
+  const title = p.direction === 'OUTBOUND' ? 'Parcel booking details' : 'Parcel details';
+  const phone = officePhone.trim() ? `\n\u260e\ufe0f Contact: ${officePhone.trim()}` : '';
+  return `*${officeName.toUpperCase()}*\n${title}\n\n${body}\n\nThank you.\n\n` +
+    `Thank you for choosing *${officeName}* for your booking!\n\n` +
+    `For further information, please feel free to contact us.\n\n` +
+    `\u2708\ufe0f*${officeName}*\ud83d\ude9a${phone}\n\n` +
+    `We appreciate your trust and look forward to serving you!`;
+}
+
+/** Many booking parcels in one message, numbered 1, 2, 3, ... */
+export function buildParcelsWhatsapp(parcels: Parcel[], officeName: string, officePhone = ''): string {
+  const blocks = parcels.map((p, i) => `*${i + 1}. ${p.awb}*\n${parcelRows(p)}`).join('\n\n');
+  const phone = officePhone.trim() ? `\n\u260e\ufe0f Contact: ${officePhone.trim()}` : '';
+  return `*${officeName.toUpperCase()}*\nParcel booking details\n\n${blocks}\n\n` +
+    `Thank you for choosing *${officeName}* for your booking!\n\n` +
+    `For further information, please feel free to contact us.\n\n` +
+    `\u2708\ufe0f*${officeName}*\ud83d\ude9a${phone}\n\n` +
+    `We appreciate your trust and look forward to serving you!`;
+}
 
 export type WaLang = 'en' | 'ta';
 
@@ -29,7 +48,7 @@ export function buildReceivedWhatsapp(p: Parcel, officeName: string, officeAddre
     ? { hello: 'உங்கள் பார்சல் வந்துள்ளது.', courier: 'கூரியர்', awb: 'AWB எண்', receiver: 'பெறுநர்', date: 'பெறப்பட்ட தேதி',
         cod: 'COD தொகை', at: 'பார்சல் பெறப்பட்ட முகவரி', thanks: 'பார்சலை பெற்றுக்கொள்ள தொடர்பு கொள்ளவும். நன்றி.' }
     : { hello: 'Your parcel has arrived.', courier: 'Courier', awb: 'AWB', receiver: 'Receiver', date: 'Received on',
-        cod: 'COD amount', at: 'Parcel received at', thanks: 'Please contact us to collect your parcel(9360897091) . Thank you.' };
+        cod: 'COD amount', at: 'Parcel received at', thanks: 'Please contact us to collect your parcel. Thank you.' };
 
   const rows: [string, string][] = [
     [L.courier, PARTNERS.find((x) => x.value === p.partner)?.label ?? p.partner],

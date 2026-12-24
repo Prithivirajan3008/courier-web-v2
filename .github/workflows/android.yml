@@ -21,23 +21,19 @@ jobs:
           java-version: 21
 
       - name: Install npm dependencies
-        working-directory: frontend
         run: npm install
 
       - name: Build web app
-        working-directory: frontend
         run: npm run build
 
       - name: Generate Android icons
-        working-directory: frontend
         run: npx capacitor-assets generate --android
 
       - name: Sync Capacitor
-        working-directory: frontend
         run: npx cap sync android
 
       - name: Build debug APK
-        working-directory: frontend/android
+        working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -45,4 +41,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: courier-desk-debug-apk
-          path: frontend/android/app/build/outputs/apk/debug/*.apk
+          path: android/app/build/outputs/apk/debug/*.apk

@@ -29,6 +29,12 @@ jobs:
       - name: Generate Android icons
         run: npx capacitor-assets generate --android
 
+      - name: Fix adaptive icon XML
+        run: |
+          sed -i 's/@mipmap\/ic_launcher_background/@color\/ic_launcher_background/g' \
+            android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml \
+            android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+
       - name: Sync Capacitor
         run: npx cap sync android
 

@@ -316,16 +316,31 @@ protected reset(): void {
     this.selected.set(this.allSelected() ? new Set() : new Set(this.results().map((p) => p.id)));
   }
 
+private mostCommon(values: (string | null | undefined)[]): string {
+  const counts = new Map<string, number>();
+  for (const raw of values) {
+    const v = (raw ?? '').trim();
+    if (!v) continue;
+    counts.set(v, (counts.get(v) ?? 0) + 1);
+  }
+  let best = '';
+  let max = 0;
+  for (const [v, n] of counts) {
+    if (n > max) {
+      best = v;
+      max = n;
+    }
+  }
+  return best;
+}
+
 private pdfData(rows: Parcel[]): LetterpadData {
-  const first = rows[0];
-  const q = this.query();
-  const hasCustomerSearch = !!(q && (q.awb.trim() || q.name.trim() || q.phone.replace(/\D/g, '')));
   const partnerLabel = (v: string) => PARTNERS.find((x) => x.value === v)?.label ?? v;
   return {
     printDate: fmtDay(toDay()),
-    customerName: hasCustomerSearch ? first.receiverName : '',
-    customerPhone: hasCustomerSearch ? first.receiverPhone : '',
-    customerAddress: hasCustomerSearch ? [first.receiverAddress, first.landmark ? `Near ${first.landmark}` : '', first.pincode].filter(Boolean).join(', ') : '',
+    customerName: this.mostCommon(rows.map((p) => p.senderName)),
+    customerPhone: this.mostCommon(rows.map((p) => p.senderPhone)),
+    customerAddress: this.mostCommon(rows.map((p) => p.senderAddress)),
    totalParcels: rows.length,
 fromDate: this.query()?.from ? fmtDay(this.query()!.from) : '',
 toDate: this.query()?.to ? fmtDay(this.query()!.to) : '',
